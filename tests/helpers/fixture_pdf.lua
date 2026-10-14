@@ -1,6 +1,6 @@
 local b = require('fixture_binary')
 local jpeg = require('fixture_jpeg')
-return function(kind, count)
+return function(kind, count, level)
 	count = kind == 'text' and 0 or tonumber(count) or 1
 	local objects = {
 		'<< /Type /Catalog /Pages 2 0 R >>',
@@ -14,7 +14,7 @@ return function(kind, count)
 		objects[3] = page..' /Resources << /XObject << '..table.concat(refs,' ')..' >> >> >>'
 	end
 	for _ = 1, count do
-		local stream = kind == 'flate' and b.compress(string.rep('\255\0\0',64)) or jpeg
+		local stream = kind == 'flate' and b.compress(string.rep('\255\0\0',64),level) or jpeg
 		local filter = kind == 'flate' and 'FlateDecode' or 'DCTDecode'
 		objects[#objects+1] = '<< /Type /XObject /Subtype /Image /Width 8 /Height 8'
 			..' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /'..filter..' /Length '..#stream..' >>'

@@ -20,10 +20,10 @@ function M.float(n)
 	return ffi.abi('le') and bytes or bytes:reverse()
 end
 function M.crc(data) return tonumber(z.crc32(0, data, #data)) end
-function M.compress(data)
+function M.compress(data, level)
 	local size = ffi.new('unsigned long[1]', z.compressBound(#data))
 	local buf = ffi.new('unsigned char[?]', size[0])
-	assert(z.compress2(buf, size, data, #data, 6) == 0, 'zlib compression failed')
+	assert(z.compress2(buf, size, data, #data, level or 6) == 0, 'zlib compression failed')
 	return ffi.string(buf, size[0])
 end
 function M.decompress(data, expected)

@@ -7,7 +7,7 @@ more efficient representations, then reconstructs the original file format on
 extraction. A PDF, PNG, JPEG, or other compressed file can offer little to a
 general-purpose compressor until its internal encoding is unpacked. blar aims
 to recover that opportunity without requiring people to change their working
-file formats. This is the central purpose Peter reaffirmed on 2026-09-27.
+file formats. This central purpose was reaffirmed on 2026-09-27.
 
 The project provides the BLAR archive format, a command-line archiver, a C API,
 and a macOS graphical client. It serves people archiving mixed file trees and
@@ -16,8 +16,8 @@ Integrity checks and inspectable structure support trust in the reconstruction.
 
 ## Prior art
 
-Format-aware recompression has precedent. Peter identified PowerArchiver as
-prior art; its [December 2016 Advanced Codec Pack announcement](https://www.powerarchiver.com/2016/12/21/powerarchiver-2017-details-about-advanced-codec-pack-pa-format/)
+Format-aware recompression has precedent. PowerArchiver's
+[December 2016 Advanced Codec Pack announcement](https://www.powerarchiver.com/2016/12/21/powerarchiver-2017-details-about-advanced-codec-pack-pa-format/)
 describes Reflate preprocessing of deflate streams in PDF, Office, PNG, and
 other formats. That source establishes a related approach, not a comparison
 of reconstruction guarantees or performance against blar.
@@ -75,7 +75,7 @@ reconstruction checks. Compare bytes for byte-identity claims, decoded content
 for content-identity claims, and measure performance with `./bm`.
 
 Reconstructing the original file format and reconstructing its exact bytes are
-different guarantees. Peter confirmed on 2026-09-27 that exact ZIP reconstruction
+different guarantees. The project decision on 2026-09-27 recorded that exact ZIP reconstruction
 had proved difficult and that useful recompression should continue with candid
 disclosure. Warn people when compressing ZIP, Office documents, PDFs, or other
 formats using DEFLATE internally if the original compressed bytes cannot be
@@ -100,8 +100,8 @@ blanket constant-time guarantee.
 ## Sources and navigation
 
 This intent was recovered from the tracked `PROJECT_OVERVIEW.md` at `26212c7`,
-the archive specification, README, and existing audit documentation. Peter
-requested its creation on 2026-09-27. It introduces no license or commercial
+the archive specification, README, and existing audit documentation. Its
+creation was requested on 2026-09-27. It introduces no license or commercial
 release change.
 
 - [Archive specification](BLAR_ARCHIVE_SPEC.md): wire format and metadata.

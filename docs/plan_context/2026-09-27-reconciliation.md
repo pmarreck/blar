@@ -13,7 +13,7 @@ byte-for-byte before reconciliation:
 
 - `14fbf3f5fa1613e58f9dd35cece1d573be71d7f7`: remote `yolo`, committed June 24.
 - `26212c756da444374642dcdd54d6431e20122bf9`: local `yolo` and remote
-  `thelio/blar-image-opt-and-spec`, committed July 2.
+  feature branch, committed July 2.
 
 The latter descends from `2cac815`, which adds `BLAR_ARCHIVE_SPEC.md`. Remote
 `yolo` instead branched from its parent `b8be537`. Their source code agrees;
@@ -87,7 +87,7 @@ installed-artifact check, 584 checks through
 `nix build .#checks.x86_64-linux.default --no-link`. The test suite included
 255 Zig tests. Documentation changed afterward only to record these results.
 No archiver-core source files were changed during reconciliation. The safety
-snapshot is retained in Git stash and `/tmp/blar-reconcile.p2IXOq`; the feature
+snapshot is retained in Git stash and an external temporary backup; the feature
 itself is also preserved in the published commits above.
 
 Merge commit `eef68d5489d9787f61273a7004f85aad03c20af3` has parents `26212c7`
@@ -99,8 +99,8 @@ the hook-administration authentication issue did not block delivery. Consult
 
 ## LuaJIT fixture port
 
-Peter chose to port the existing fixture generators immediately and explicitly
-specified LuaJIT. The shell suites now call shared generators in
+The fixture generators were ported immediately to the selected LuaJIT runtime.
+The shell suites now call shared generators in
 `tests/helpers/`; the JPEG payload and image/audio sample patterns are preserved.
 ZIP fixtures use a fixed DOS timestamp to make repeated generation deterministic.
 The NIfTI header writes its NUL terminator in Lua rather than embedding a literal

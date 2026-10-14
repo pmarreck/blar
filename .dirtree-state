@@ -1,6 +1,11 @@
 # Dirtree: Stateful directory trees in the CLI for humans and LLMs. https://github.com/pmarreck/dirtree
 ver=1.2
 annotate=[
+	docs/PLAN_LOG.md = Retired completed plan items preserved verbatim
+	docs/plan_context/2026-10-14-inbox-reconciliation.md = Historical inbox dispositions and bounded reconstruction audit scope
+	docs/plan_context/2026-10-14-reconstruction-baseline.md = Measured synthetic reconstruction matrix and limits of the evidence
+	tests/cli/reconstruction_test = Bounded byte and decoded-content roundtrip regression matrix
+	tests/helpers/reconstruction-fixtures = Deterministic PNG, ZIP, and PDF fixtures across zlib compression levels
 	tests/helpers/fixtures = LuaJIT command for deterministic archive fixtures and PNG comparisons
 	tests/helpers/fixture_binary.lua = Test-only binary packing, zlib FFI, checksums, and file I/O
 	tests/helpers/fixture_formats.lua = ZIP, PNG, image, audio, and medical-image fixture generators

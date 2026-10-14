@@ -51,7 +51,7 @@ function M.render(records, title)
 	end
 	write('# blar byte-identity audit — %s\n\nTotal files audited: **%d**\n\n',title,#records)
 	write('- Byte-identical: **%d / %d (%.1f%%)**\n',identical,#records,100*identical/math.max(1,#records))
-	write('- Diverged (content-only): %d\n- Failed (create/extract error): %d\n\n',diverged,#failures)
+	write('- Different bytes (decoded content not checked): %d\n- Failed (create/extract error): %d\n\n',diverged,#failures)
 	write('## Per-format breakdown\n\n| Format | Generator | N | Byte-identical | Median residual | Median ratio | Notes |\n')
 	write('|---|---|---|---|---|---|---|\n')
 	table.sort(order)

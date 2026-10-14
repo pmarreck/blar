@@ -1,0 +1,15 @@
+#!/usr/bin/env luajit
+package.path = arg[0]:match('^(.*)/') .. '/?.lua;' .. package.path
+local binary = require('fixture_binary')
+local formats = require('fixture_formats')
+local pdf = require('fixture_pdf')
+local directory = assert(arg[1], 'expected an existing output directory')
+for _, level in ipairs({1,6,9}) do
+	binary.write(directory..'/png-zlib-'..level..'.png',formats.png('rgba',128,128,level))
+	binary.write(directory..'/zip-zlib-'..level..'.zip',formats.zip({
+		'entry one.txt',string.rep('A repeated document line.\n',200),
+		'unicode.txt','UTF-8: αβγ 漢字\n',
+	},level))
+	binary.write(directory..'/pdf-flate-'..level..'.pdf',pdf('flate',1,level))
+end
+binary.write(directory..'/pdf-jpeg.pdf',pdf('jpeg',1))

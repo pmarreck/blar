@@ -53,7 +53,7 @@ echo "# Design doc" > "$TMPDIR_TEST/myproject/docs/design.md"
 chmod 755 "$TMPDIR_TEST/myproject/src/main.zig"
 
 # Binary file
-dd if=/dev/urandom of="$TMPDIR_TEST/myproject/binary.dat" bs=256 count=1 2>/dev/null
+luajit -e 'for i = 0, 255 do io.write(string.char(i)) end' > "$TMPDIR_TEST/myproject/binary.dat" || exit 1
 
 # Simple text files for basic tests
 echo "hello world" > "$TMPDIR_TEST/hello.txt"
@@ -195,8 +195,14 @@ CORRUPT="$TMPDIR_TEST/corrupt.blar"
 cp "$ARCHIVE_DIR" "$CORRUPT"
 FILE_SIZE=$(wc -c < "$CORRUPT" | tr -d ' ')
 OFFSET=$(( FILE_SIZE / 2 ))
-printf '\xff' | dd of="$CORRUPT" bs=1 seek="$OFFSET" count=1 conv=notrunc 2>/dev/null
-if "$BLAR" verify "$CORRUPT" >/dev/null 2>&1; then
+ORIGINAL_BYTE=$(od -An -tu1 -j "$OFFSET" -N1 "$CORRUPT" | tr -d '[:space:]')
+if [[ ! $ORIGINAL_BYTE =~ ^[0-9]+$ ]]; then fail "read corruption fixture byte"; exit 1; fi
+printf -v CHANGED_BYTE '\\%03o' "$((ORIGINAL_BYTE ^ 255))"
+if ! printf '%b' "$CHANGED_BYTE" | dd of="$CORRUPT" bs=1 seek="$OFFSET" count=1 conv=notrunc 2>/dev/null; then
+  fail "write corruption fixture"
+elif cmp -s "$ARCHIVE_DIR" "$CORRUPT"; then
+  fail "corruption fixture did not change"
+elif "$BLAR" verify "$CORRUPT" >/dev/null 2>&1; then
   fail "verify corrupt archive exits non-zero (got exit 0)"
 else
   pass "verify corrupt archive exits non-zero"
@@ -293,9 +299,12 @@ fi
 CORR_FA="$TMPDIR_TEST/corr_a.bin"
 CORR_FB="$TMPDIR_TEST/corr_b.bin"
 CORR_FC="$TMPDIR_TEST/corr_c.bin"
-dd if=/dev/urandom of="$CORR_FA" bs=512 count=1 2>/dev/null
-dd if=/dev/urandom of="$CORR_FB" bs=512 count=1 2>/dev/null
-dd if=/dev/urandom of="$CORR_FC" bs=512 count=1 2>/dev/null
+fixture_seed=0
+for fixture_path in "$CORR_FA" "$CORR_FB" "$CORR_FC"; do
+  fixture_seed=$((fixture_seed + 1))
+  luajit -e 'math.randomseed(tonumber(arg[1])); for i = 1, 512 do io.write(string.char(math.random(0, 255))) end' \
+    - "$fixture_seed" < /dev/null > "$fixture_path" || exit 1
+done
 
 CORR_ARCHIVE="$TMPDIR_TEST/corr_test.blar"
 "$BLAR" create -z lz4 -o "$CORR_ARCHIVE" "$CORR_FA" "$CORR_FB" "$CORR_FC" 2>/dev/null
@@ -304,8 +313,12 @@ CORR_ARCHIVE="$TMPDIR_TEST/corr_test.blar"
 CORR_SIZE=$(wc -c < "$CORR_ARCHIVE" | tr -d ' ')
 CORR_OFFSET=$(( CORR_SIZE / 2 ))
 # Write 16 bytes of garbage to corrupt one file entry
-printf '\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff' | \
-  dd of="$CORR_ARCHIVE" bs=1 seek="$CORR_OFFSET" count=16 conv=notrunc 2>/dev/null
+cp "$CORR_ARCHIVE" "$CORR_ARCHIVE.original" || exit 1
+if ! printf '\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff' | \
+  dd of="$CORR_ARCHIVE" bs=1 seek="$CORR_OFFSET" count=16 conv=notrunc 2>/dev/null; then
+  fail "write partial-recovery corruption fixture"; exit 1
+fi
+if cmp -s "$CORR_ARCHIVE.original" "$CORR_ARCHIVE"; then fail "partial-recovery fixture did not change"; exit 1; fi
 
 CORR_EXTRACT="$TMPDIR_TEST/corr_extract"
 mkdir -p "$CORR_EXTRACT"

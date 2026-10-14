@@ -49,6 +49,7 @@ run_suite() {
         printf '%s\n' "$output"
     else
         printf 'Results: %s passed, %s failed\n' "$pass" "$fail"
+        printf '%s\n' "$output" | sed -n '/^SKIP:/p'
     fi
 }
 
@@ -76,10 +77,13 @@ run_suite "Zig Unit Tests" "nix develop -c zig build test --summary all 2>&1"
 
 # CLI integration test suites
 run_suite "blar CLI Tests" "bash tests/blar_test.sh"
+run_suite "Directory and metadata integration" "bash tests/blar_full_test.sh"
+run_suite "Explode and implode integration" "BLAR='$SCRIPT_DIR/zig-out/bin/blar' bash tests/explode_implode_test.sh"
 run_suite "Container Expansion (in-memory)" "bash tests/container_expansion_test.sh"
 run_suite "Container Expansion (streaming)" "BLAR_STREAMING_THRESHOLD=0 bash tests/container_expansion_test.sh"
 run_suite "PDF Container Tests" "bash tests/pdf_container_test.sh"
 run_suite "PNG Container Tests" "bash tests/png_container_test.sh"
+run_suite "Reconstruction fidelity matrix" "bash tests/cli/reconstruction_test"
 run_suite "Streaming Tests" "bash tests/streaming_test.sh"
 run_suite "Compression Tests" "bash tests/compression_test.sh"
 run_suite "Encryption Tests" "bash tests/encryption_test.sh"

@@ -94,14 +94,14 @@ function M.dicom()
 	out[#out+1] = pixels(64,64,function(x,y) return le((x*137+y*53)%65536,2) end)
 	return table.concat(out)
 end
-function M.zip(args)
+function M.zip(args, level)
 	local records, directory, offset = {}, {}, 0
 	for i = 1, #args, 2 do
 		local name, data = args[i], args[i+1] or ''
 		local folder = name:sub(-1) == '/'
 		if folder then data = '' end
 		local method = folder and 0 or 8
-		local encoded = folder and data or b.compress(data):sub(3,-5)
+		local encoded = folder and data or b.compress(data,level):sub(3,-5)
 		local crc = b.crc(data)
 		local flags = name:find('[\128-\255]') and 2048 or 0
 		-- Fixed DOS timestamp: 1980-01-01 00:00:00.
@@ -118,7 +118,7 @@ function M.zip(args)
 		..le(#central,4)..le(offset,4)..le(0,2)
 end
 local function chunk(kind, data) return be(#data,4)..kind..data..be(b.crc(kind..data),4) end
-function M.png(kind, width, height)
+function M.png(kind, width, height, level)
 	local w, h = tonumber(width) or (kind == 'rgba' and 128 or 64), tonumber(height) or (kind == 'rgba' and 128 or 64)
 	local color = ({rgba=6,rgb=2,gray=0,text=6})[kind]
 	assert(color, 'unknown PNG fixture')
@@ -133,6 +133,6 @@ function M.png(kind, width, height)
 	end
 	return '\137PNG\r\n\26\n'..chunk('IHDR',be(w,4)..be(h,4)..char(8,color,0,0,0))
 		..(kind == 'text' and chunk('tEXt','Author\0BlarTestSuite') or '')
-		..chunk('IDAT',b.compress(table.concat(rows)))..chunk('IEND','')
+		..chunk('IDAT',b.compress(table.concat(rows),level))..chunk('IEND','')
 end
 return M

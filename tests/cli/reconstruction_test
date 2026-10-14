@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+set -u
+PROJECT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+BLAR=${BLAR:-$PROJECT_DIR/zig-out/bin/blar}
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+PASS=0
+FAIL=0
+run() {
+	if "$@" >"$WORK/command.log" 2>&1; then return 0; fi
+	printf 'FAIL: command %s\n' "$1"
+	cat "$WORK/command.log"
+	return 1
+}
+fail() { FAIL=$((FAIL+1)); printf 'FAIL: %s\n' "$*"; }
+mkdir -p "$WORK/input"
+run "$PROJECT_DIR/tests/helpers/reconstruction-fixtures" "$WORK/input" || exit 1
+printf 'case\tmode\trepresentation\tbyte_identical\tcontent_evidence\n'
+for name in png-zlib-1.png png-zlib-6.png png-zlib-9.png zip-zlib-1.zip zip-zlib-6.zip zip-zlib-9.zip pdf-flate-1.pdf pdf-flate-6.pdf pdf-flate-9.pdf pdf-jpeg.pdf; do
+	for mode in expanded opaque; do
+		original="$WORK/input/$name"
+		output="$WORK/$name.$mode"
+		mkdir -p "$output"
+		flags=(--expand-all-zips)
+		if [[ $mode == opaque ]]; then flags=(--no-expand-containers); fi
+		if ! (cd "$WORK/input" && "$BLAR" create -z -f "${flags[@]}" -o "$output/archive.blar" "$name") >"$WORK/command.log" 2>&1; then
+			fail "$name/$mode create"; cat "$WORK/command.log"; continue
+		fi
+		expected_type=''
+		if [[ $mode == expanded ]]; then
+			case "$name" in
+				*.png) expected_type=png ;;
+				*.zip) expected_type=zip ;;
+				pdf-jpeg.pdf) expected_type=pdf ;;
+			esac
+		fi
+		if ! run "$BLAR" info --json "$output/archive.blar"; then fail "$name/$mode metadata"; continue; fi
+		if ! jq -e --arg expected "$expected_type" \
+			'[.. | objects | .container_type? // empty] | unique == (if $expected == "" then [] else [$expected] end)' \
+			"$WORK/command.log" >/dev/null 2>&1; then
+			fail "$name/$mode unexpected container representation"; continue
+		fi
+		if ! run "$BLAR" extract "$output/archive.blar" -C "$output/extracted"; then fail "$name/$mode extract"; continue; fi
+		reconstructed="$output/extracted/$name"
+		if [[ ! -s $reconstructed ]]; then fail "$name/$mode missing output"; continue; fi
+		cmp -s "$original" "$reconstructed"
+		comparison=$?
+		if (( comparison > 1 )); then fail "$name/$mode byte comparison error"; continue; fi
+		identical=false
+		evidence=not-checked
+		if (( comparison == 0 )); then identical=true; evidence=exact-bytes; fi
+		if [[ $mode == opaque && $identical != true ]]; then fail "$name/$mode changed bytes"; continue; fi
+		case "$name" in
+			*.png)
+				if ! run pngcheck -q "$reconstructed" || ! run "$PROJECT_DIR/tests/helpers/fixtures" pixels-identical "$original" "$reconstructed"; then
+					fail "$name/$mode pixels"; continue
+				fi
+				evidence=decoded-pixels
+				;;
+			*.zip)
+				if ! run unzip -tqq "$reconstructed"; then fail "$name/$mode ZIP integrity"; continue; fi
+				if ! unzip -Z1 "$original" >"$WORK/original.names" 2>"$WORK/command.log" || ! unzip -Z1 "$reconstructed" >"$WORK/reconstructed.names" 2>"$WORK/command.log"; then
+					fail "$name/$mode ZIP listing"; continue
+				fi
+				if ! LC_ALL=C sort "$WORK/original.names" >"$WORK/original.sorted" || ! LC_ALL=C sort "$WORK/reconstructed.names" >"$WORK/reconstructed.sorted"; then
+					fail "$name/$mode member-name ordering failed"; continue
+				fi
+				if ! cmp -s "$WORK/original.sorted" "$WORK/reconstructed.sorted"; then fail "$name/$mode member set"; continue; fi
+				members_match=true
+				for entry in 'entry one.txt' unicode.txt; do
+					if ! unzip -p "$original" "$entry" >"$WORK/original.member" 2>"$WORK/command.log" || ! unzip -p "$reconstructed" "$entry" >"$WORK/reconstructed.member" 2>"$WORK/command.log" || ! cmp -s "$WORK/original.member" "$WORK/reconstructed.member"; then
+						members_match=false
+					fi
+				done
+				if [[ $members_match != true ]]; then fail "$name/$mode member bytes"; continue; fi
+				evidence=decoded-members
+				;;
+			*.pdf)
+				if [[ $identical != true ]]; then fail "$name/$mode PDF sample changed bytes; semantic preservation unverified"; continue; fi
+				;;
+		esac
+		PASS=$((PASS+1))
+		printf '%s\t%s\t%s\t%s\t%s\n' "$name" "$mode" "${expected_type:-opaque}" "$identical" "$evidence"
+	done
+done
+printf 'Results: %d passed, %d failed\n' "$PASS" "$FAIL"
+exit "$FAIL"

@@ -2,9 +2,26 @@
 package.path = arg[0]:match('^(.*)/unit/') .. '/helpers/?.lua;' .. package.path
 local fixtures = require('fixture_formats')
 local png = require('png_pixels')
+local binary = require('fixture_binary')
 local function eq(a, b) assert(a == b, ('expected %q, got %q'):format(tostring(b), tostring(a))) end
 local n = 0
 local function check(fn) fn(); n = n + 1 end
+for _, case in ipairs({{1, '\120\001'}, {6, '\120\156'}, {9, '\120\218'}}) do
+	check(function()
+		local raw = string.rep('reconstruction fixture ', 100)
+		local compressed = binary.compress(raw, case[1])
+		eq(compressed:sub(1,2), case[2])
+		eq(binary.decompress(compressed,#raw),raw)
+	end)
+end
+check(function()
+	local fast = fixtures.png('rgba',32,32,1)
+	local best = fixtures.png('rgba',32,32,9)
+	assert(fast ~= best)
+	eq(png.parse(fast),png.parse(best))
+end)
+check(function() assert(fixtures.zip({'entry','repeated text repeated text'},1) ~= fixtures.zip({'entry','repeated text repeated text'},0)) end)
+check(function() assert(require('fixture_pdf')('flate',1,1) ~= require('fixture_pdf')('flate',1,9)) end)
 check(function() eq(#fixtures.bmp(32, 'pattern'), 3126) end)
 check(function() eq(fixtures.bmp(32, 'pattern'):sub(1, 6), 'BM\054\012\000\000') end)
 check(function() eq(fixtures.bmp(32, 'pattern'):sub(55, 60), '\000\000\000\017\000\013') end)
@@ -43,6 +60,7 @@ check(function() assert(not pcall(png.parse, 'not a PNG')) end)
 check(function() local s = fixtures.png('rgba', 8, 8); eq(png.parse(s), png.parse(s)) end)
 check(function() assert(png.parse(fixtures.png('rgb')) ~= png.parse(fixtures.png('gray'))) end)
 check(function() assert(png.parse(fixtures.png('rgba', 4, 8)) ~= png.parse(fixtures.png('rgba', 8, 4))) end)
+check(function() assert(png.parse(fixtures.png('rgba',64,64)) ~= png.parse(fixtures.png('text',64,64))) end)
 check(function() eq(png.unfilter('\001\001\002\003\003\004\005',6,1,3), '\001\002\003\004\006\008') end)
 check(function() eq(png.unfilter('\001\250\020',2,1,1), '\250\014') end)
 check(function()

@@ -93,6 +93,29 @@ async function checkCursor(autofocus) {
 	await evaluate('delete document.hasFocus; window.dispatchEvent(new Event("focus"))')
 	await check('cursorFrames()',blinking)
 }
+async function checkSelection() {
+	// Keep the clipboard private to this tab. Exercise Ghostty's own hit
+	// testing and copy-on-select behavior with a real drag on the canvas.
+	const {x,y,initial} = await evaluate(`(async () => {
+		Object.defineProperty(navigator,'clipboard',{
+			value:{writeText:async text => { window.copied = text }}
+		})
+		const canvas = q('#tty canvas')
+		canvas.scrollIntoView({block:'start'})
+		await new Promise(requestAnimationFrame)
+		const rect = canvas.getBoundingClientRect()
+		return {x:rect.left+3, y:rect.top+7, initial:scrollY}
+	})()`)
+	assert.ok(initial > 0)
+	const scroll = []
+	for (const [type,dx] of [['mousePressed',0],['mouseMoved',55],['mouseReleased',55]]) {
+		await send('Input.dispatchMouseEvent',{type,x:x+dx,y,button:'left',
+			buttons:type==='mouseReleased'?0:1,clickCount:1})
+		scroll.push(await evaluate('scrollY'))
+	}
+	assert.deepEqual({scroll, copied:await evaluate('window.copied')},
+		{scroll:[initial,initial,initial], copied:'87 01 0'})
+}
 try {
 	const {targetId} = await send('Target.createTarget',{url:'about:blank'})
 	sessionId = (await send('Target.attachToTarget',{targetId,flatten:true})).sessionId
@@ -130,6 +153,7 @@ try {
 			writeFileSync(capture+'/'+width+'.png',Buffer.from((await send('Page.captureScreenshot')).data,'base64'))
 		}
 		await checkCursor(autofocus)
+		if (width === 1360) await checkSelection()
 		await evaluate('q("#tiles button:last-child").click()')
 		await check('q("#explain").textContent.includes("9007199254740992")')
 		await evaluate('preset.at(-1).click()')

@@ -8,6 +8,7 @@ Current work is ordered below. Historical split context is in docs/plan_context/
 - [x] Verify the three CI targets for b5629c1 and review the README, archive JSON v1 and macOS settings for compatibility. Keep native defaults and Keychain storage. (impact: 5, exposure: 5, upfront: 2, carrying: 1, id: 01a293e476997542a48eddf99895135f, done: 2026-12-20T09:39:14.480533500-05:00)
 - During the BLIP dependency review, select a pin containing upstream fix 2001805. The current v3.1.0 decoder still needs the wasm32 shift guard. Verify browser round trips against the new pin before dropping the guard. (impact: 1, exposure: 5, upfront: 1, carrying: 1, id: 01a293e6bf737a8eb8d64948bdf24b3e)
 - [x] Hide the native caret inside Ghostty and blink its painted block only while the prompt and document have focus. Verify typing and focus transitions on Pages. (impact: 5, exposure: 10, upfront: 2, carrying: 1, id: 01a294847b1c79d6a446a6709a1f6a32, done: 2026-12-20T13:33:38.524471064-05:00)
+- [x] Anchor Ghostty’s keyboard input to the terminal so dragging to copy bytes keeps the page in place. Check the scroll position and copied text with real mouse events. (impact: 5, exposure: 10, upfront: 1, carrying: 1, id: 01a294ce00f47ea4835f6611102fa82c, done: 2026-12-20T14:25:50.007921809-05:00)
 
 ## Reconstruction fidelity
 

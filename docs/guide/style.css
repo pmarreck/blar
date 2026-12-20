@@ -27,7 +27,10 @@ input{width:100%;min-width:0;font-size:clamp(16px,1.5vw,20px);padding:12px 8px;l
 #limit{font:12px var(--mono)}#error{color:var(--gold)}#error:empty{margin:0}
 .presets{gap:6px;flex-wrap:wrap;margin:18px 0}.presets button{padding:6px 9px}
 #console{border-top:1px solid #38526a;padding-top:14px}
-#console p{margin:4px 0 8px}#tty{min-height:48px;overflow:hidden}#tty:focus-within{box-shadow:0 1px var(--mint)}
+#console p{margin:4px 0 8px}
+/* Keep Ghostty's absolutely positioned keyboard input at the drag target. */
+#tty{position:relative;min-height:48px;overflow:hidden}
+#tty:focus-within{box-shadow:0 1px var(--mint)}
 #tty,#tty [contenteditable],#tty textarea{caret-color:transparent}
 .wire{background-color:#143550;background-image:radial-gradient(#28506b 1px,transparent 1px);background-size:16px 16px;display:flex;flex-direction:column}
 .wire h2{margin:0}#count,#bits{color:var(--gold)}

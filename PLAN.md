@@ -9,6 +9,8 @@ Current work is ordered below. Historical split context is in docs/plan_context/
 - During the BLIP dependency review, select a pin containing upstream fix 2001805. The current v3.1.0 decoder still needs the wasm32 shift guard. Verify browser round trips against the new pin before dropping the guard. (impact: 1, exposure: 5, upfront: 1, carrying: 1, id: 01a293e6bf737a8eb8d64948bdf24b3e)
 - [x] Hide the native caret inside Ghostty and blink its painted block only while the prompt and document have focus. Verify typing and focus transitions on Pages. (impact: 5, exposure: 10, upfront: 2, carrying: 1, id: 01a294847b1c79d6a446a6709a1f6a32, done: 2026-12-20T13:33:38.524471064-05:00)
 - [x] Anchor Ghostty’s keyboard input to the terminal so dragging to copy bytes keeps the page in place. Check the scroll position and copied text with real mouse events. (impact: 5, exposure: 10, upfront: 1, carrying: 1, id: 01a294ce00f47ea4835f6611102fa82c, done: 2026-12-20T14:25:50.007921809-05:00)
+- [ ] Migrate the shared README.html and index.html guide to Elm with the qualified terminal components. Preserve anchors, accessible fallback and offline length checks. Verify the real peek parser against native blar, ultrawide and phone layouts, and optimized Elm with review. (impact: 10, exposure: 10, upfront: 7, carrying: 3, id: 01a294efcb9a7182b0cf7dee22be8155)
+- [ ] Await the qualified LineEditor and Ghostty v1 releases from xattr_stream. Pin the published revisions, hashes and licenses in Nix after checking the tested API. Test middle edits, wrapping, paste, history, submitted bytes, selection and the focused cursor pulse in Chromium. (impact: 5, exposure: 10, upfront: 4, carrying: 2, id: 01a294efcecc7d469045d70fdc746624)
 
 ## Reconstruction fidelity
 

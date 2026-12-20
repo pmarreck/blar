@@ -1,6 +1,18 @@
 # Dirtree: Stateful directory trees in the CLI for humans and LLMs. https://github.com/pmarreck/dirtree
 ver=1.2
 annotate=[
+	.github/workflows/pages.yml = Build the checked guide with Nix and publish only its static output on Pages
+	docs/commands.md = CLI shortcuts, inspection, edits, JSON and encryption examples
+	docs/guide/default.nix = Compile archive lengths to Wasm and package the offline guide with licenses
+	docs/guide/codec.zig = Bounded adapter for the pinned BLIP and unsigned LEB128 functions
+	docs/guide/generate.mjs = Render README excerpts and embed local runtimes in one HTML file
+	docs/guide/page.html = Accessible length inspector and static fallback
+	docs/guide/style.css = Guide layout, responsive controls and byte highlights
+	docs/guide/app.js = Round-trip lengths and inspect each byte in the browser
+	docs/guide/terminal.js = Bounded Ghostty input, reset and focus handling
+	docs/guide/preview.svg = Source for the public link preview
+	tests/guide-browser.mjs = Chromium tests for local and published guides
+	tests/readme.mjs = Check the static example and independent integer byte vectors
 	docs/PLAN_LOG.md = Retired completed plan items preserved verbatim
 	docs/plan_context/2026-10-14-inbox-reconciliation.md = Historical inbox dispositions and bounded reconstruction audit scope
 	docs/plan_context/2026-10-14-reconstruction-baseline.md = Measured synthetic reconstruction matrix and limits of the evidence
@@ -38,7 +50,7 @@ annotate=[
 	.dirtree-state = Versioned directory display settings and file-purpose notes
 	.envrc = direnv entry point for the Nix environment
 	.github/workflows/ci.yml = Existing GitHub CI workflow
-	.github/workflows/flakehub-publish-rolling.yml = Existing rolling FlakeHub publishing workflow
+	.github/workflows/flakehub-publish-rolling.yml = Optional rolling FlakeHub publishing for this repository only
 	.gitignore = Generated-output and local-data exclusions
 	.mechatron-prime/targets = Native package and test attributes requested by CI
 	AGENTS.md = Shared project instructions for coding agents

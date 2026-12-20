@@ -3,6 +3,7 @@ zig-out/
 .cache/
 .codescan/
 result
+result-guide
 *.blar
 *.mblar
 .DS_Store

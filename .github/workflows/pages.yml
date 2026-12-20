@@ -1,0 +1,49 @@
+name: Interactive README
+on:
+  push:
+    branches: [yolo]
+    paths:
+      - README.md
+      - docs/guide/**
+      - tests/readme.mjs
+      - build.zig.zon
+      - flake.nix
+      - flake.lock
+      - LICENSE
+      - .github/workflows/pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blar-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'pmarreck/blar' && github.ref == 'refs/heads/yolo'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: DeterminateSystems/nix-installer-action@main
+      - run: nix build .#checks.x86_64-linux.guide --no-link
+      - run: nix build .#guide
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: result/
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v5

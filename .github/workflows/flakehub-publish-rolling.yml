@@ -1,10 +1,11 @@
-name: "Publish every Git push to yolo to FlakeHub"
+name: "Publish rolling builds to FlakeHub when enabled"
 on:
   push:
     branches:
       - "yolo"
 jobs:
   flakehub-publish:
+    if: github.repository == 'pmarreck/blar' && vars.BLAR_PUBLISH_FLAKEHUB == 'true'
     runs-on: "ubuntu-latest"
     permissions:
       id-token: "write"
@@ -16,7 +17,7 @@ jobs:
       - uses: "DeterminateSystems/determinate-nix-action@v3"
       - uses: "DeterminateSystems/flakehub-push@main"
         with:
-          name: "pmarreck/BLIP"
+          name: ${{ github.repository }}
           rolling: true
           visibility: "public"
           include-output-paths: true

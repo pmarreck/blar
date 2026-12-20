@@ -18,13 +18,20 @@
         pname = "blar";
         version = "3.0.0";
         isDarwin = pkgs.stdenv.isDarwin;
+        # Keep documentation edits out of native package and unit-test inputs.
+        nativeSource = pkgs.lib.fileset.toSource {
+          root = ./.;
+          fileset = pkgs.lib.fileset.unions [
+            ./build.zig ./build.zig.zon ./src ./vendor ./tests/cli/package_test
+          ];
+        };
 
         zigDepsHash = "sha256-l1P5b7/M6qCIVxHeOnNXL7cyx9ZIEWXG/Mh2IklJVpo=";
 
         zigDeps = pkgs.stdenv.mkDerivation {
           pname = "${pname}-zig-deps";
           inherit version;
-          src = self;
+          src = nativeSource;
           nativeBuildInputs = with pkgs; [ zig git cacert ];
           outputHashMode = "recursive";
           outputHashAlgo = "sha256";
@@ -44,7 +51,18 @@
           '';
           dontFixup = true;
         };
+        guide = import ./docs/guide { inherit pkgs zig zigDeps self; };
       in {
+        packages.guide = guide;
+        checks.guide = pkgs.runCommand "blar-guide-tests" {
+          nativeBuildInputs = [ pkgs.nodejs ];
+        } ''
+          mkdir -p .github/workflows tests
+          ln -s ${./.github/workflows/flakehub-publish-rolling.yml} .github/workflows/flakehub-publish-rolling.yml
+          ln -s ${./tests/readme.mjs} tests/readme.mjs
+          node tests/readme.mjs ${guide}
+          touch "$out"
+        '';
         devShells.default = pkgs.mkShell {
           buildInputs = with pkgs; [
             zig
@@ -56,7 +74,8 @@
             unzip
             coreutils
             pngcheck
-          ];
+            nodejs
+          ] ++ pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.chromium ];
           shellHook = ''
             export JXL_INCLUDE_PATH="${pkgs.libjxl.dev}/include"
             export JXL_LIB_PATH="${pkgs.libjxl}/lib"
@@ -66,7 +85,7 @@
 
         packages.default = pkgs.stdenv.mkDerivation {
           inherit pname version;
-          src = self;
+          src = nativeSource;
           nativeBuildInputs = [ zig ]
             ++ pkgs.lib.optionals isDarwin [
               pkgs.darwin.cctools
@@ -115,7 +134,7 @@
         checks.default = pkgs.stdenv.mkDerivation {
           pname = "${pname}-tests";
           inherit version;
-          src = self;
+          src = nativeSource;
           nativeBuildInputs = [ zig ]
             ++ pkgs.lib.optionals isDarwin [
               pkgs.darwin.cctools

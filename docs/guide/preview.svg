@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<rect width="1200" height="630" fill="#0b223a"/>
+<g font-family="DejaVu Sans" fill="#f8f7f0">
+<path d="M80 90l30-15 30 15-30 15Z M80 104l30 15 30-15 M80 118l30 15 30-15" stroke="#65efd0" stroke-width="5" fill="none"/>
+<text x="162" y="123" font-size="55" font-weight="bold">blar</text>
+<text x="74" y="247" font-size="80" font-weight="bold" letter-spacing="-3">Inside an archive length</text>
+<g fill="#193e5f">
+<rect x="80" y="310" width="190" height="150" rx="18" fill="#ffbd74"/>
+<rect x="294" y="310" width="190" height="150" rx="18"/>
+<rect x="508" y="310" width="190" height="150" rx="18"/>
+</g>
+<g font-family="DejaVu Sans Mono" font-size="88" fill="#65efd0" text-anchor="middle">
+<text x="175" y="416" fill="#0b223a">82</text><text x="389" y="416">2D</text><text x="603" y="416">01</text>
+</g>
+<text x="755" y="405" font-size="59">= 301 bytes</text>
+<text x="80" y="555" fill="#c0d5e3" font-size="34">Compare BLIP, ULEB128 and fixed-width integers.</text>
+</g></svg>

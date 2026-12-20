@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>blar · Inside an archive length</title>
+<meta name="description" content="Edit a 64-bit length, inspect the BLIP bytes blar writes and compare them with ULEB128 and a fixed-width integer.">
+<link rel="canonical" href="https://pmarreck.github.io/blar/README.html">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2309233e'/%3E%3Cpath fill='none' stroke='%235ee7cc' stroke-width='2.5' d='M5 10L16 5L27 10L16 15ZM5 16L16 21L27 16M5 22L16 27L27 22'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pmarreck.github.io/blar/README.html">
+<meta property="og:title" content="blar · Inside an archive length">
+<meta property="og:description" content="See how a 64-bit length becomes a handful of bytes. Try the actual BLIP codec in your browser.">
+<meta property="og:image" content="https://pmarreck.github.io/blar/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The BLIP length field for a 301-byte archive, 82 2D 01">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="blar · Inside an archive length">
+<meta name="twitter:description" content="Try the BLIP integer codec and compare byte counts.">
+<meta name="twitter:image" content="https://pmarreck.github.io/blar/preview.png">
+<meta name="twitter:image:alt" content="The BLIP length field for a 301-byte archive, 82 2D 01">
+<script type="application/json" id="frontmatter">@@META@@</script>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<header><a class="brand" href="#top"><svg viewBox="0 0 34 32" aria-hidden="true"><path d="M2 9L17 2L32 9L17 16ZM2 16L17 23L32 16M2 23L17 30L32 23"/></svg>blar</a>
+<nav aria-label="Page"><a href="#example">CLI example</a><a href="#preserve">Fidelity</a><a href="https://github.com/pmarreck/blar">GitHub ↗</a></nav></header>
+<main id="top">
+<div class="lead">
+<div><p class="label">BLAR &nbsp; / &nbsp; ARCHIVE FORMAT</p>
+<h1>Inside an archive <em>length</em></h1>
+<p>How many bytes does it take to say how large a file is? Change a length to see how blar writes it in <a href="https://github.com/pmarreck/BLIP/tree/v3.1.0">BLIP</a>. Select a byte to see what it contributes.</p></div>
+<svg viewBox="0 0 236 132" aria-hidden="true" class="stack">
+<defs><path id="sheet" d="M8 44L113 4L226 42L121 83Z"/><pattern id="dots" patternUnits="userSpaceOnUse" width="6" height="6"><circle cx="3" cy="3" r="1" fill="#078371"/></pattern></defs>
+<g stroke="#113451" stroke-linejoin="round" stroke-width="2">
+<use href="#sheet" y="42" fill="#112f4c"/><use href="#sheet" y="31" fill="#ffa959"/>
+<use href="#sheet" y="20" fill="#faf9f2"/><use href="#sheet" y="9" fill="#51d6bb"/>
+<use href="#sheet" fill="#faf9f2"/><use href="#sheet" fill="url(#dots)"/>
+<path d="M57 42L111 21L178 43L124 64Z" fill="#163555"/>
+<path d="M81 42L111 31M97 47L127 36M113 52L143 41" stroke="#62ecd2" stroke-width="5"/>
+</g></svg>
+</div>
+<section class="bench" id="inspect" aria-label="Length inspector">
+<div class="controls">
+<div class="row"><label for="length" class="label">Unsigned decimal · u64</label><button id="reset" disabled>Reset ↺</button></div>
+<form><input id="length" value="9007199254740993" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="limit error" disabled><button id="encode" disabled>Encode ↵</button></form>
+<p id="limit">0 to 18446744073709551615, in bytes</p>
+<p role="alert" id="error"></p>
+<div class="presets" aria-label="Sample lengths">
+<button data-n="127" disabled>127</button><button data-n="128" disabled>128</button><button data-n="301" disabled>301</button><button data-n="9007199254740993" disabled>2⁵³ + 1</button><button data-n="18446744073709551615" disabled>Max u64</button>
+</div>
+<div id="console" hidden>
+<div class="row"><b class="label">Ghostty</b><span>Local prompt</span></div>
+<p>At <code>bytes &gt;</code> type a length and press Enter.</p>
+<div id="tty"></div></div>
+<p id="state">Static example. Enable JavaScript and WebAssembly to edit.</p>
+</div>
+<div class="wire">
+<div class="row"><h2>BLIP bytes</h2><span id="count">8 bytes</span></div>
+<div id="tiles" aria-label="Bytes in wire order">87 01 00 00 00 00 00 20</div>
+<div id="detail"><b id="role">Byte 0 · Header</b><code id="bits">10000111</code>
+<p id="explain">87 hex introduces seven payload bytes, least significant first.</p></div>
+<div class="decoded" aria-live="polite"><span class="label" id="match">Decoded value</span><output id="decoded">9007199254740993</output></div>
+</div>
+</section>
+<section id="compare">
+<h2>Same number, three encodings</h2>
+<p id="verdict" aria-live="polite">All three use eight bytes for 2⁵³ + 1.</p>
+<table><thead><tr><th>Encoding</th><th>Hex bytes in order</th><th>Size</th></tr></thead>
+<tbody>
+<tr><th scope="row">BLIP</th><td>87 01 00 00 00 00 00 20</td><td>8 B</td></tr>
+<tr><th scope="row">ULEB128</th><td>81 80 80 80 80 80 80 10</td><td>8 B</td></tr>
+<tr><th scope="row">Fixed u64</th><td>01 00 00 00 00 00 20 00</td><td>8 B</td></tr>
+</tbody></table>
+<details><summary>When does each one win?</summary>
+<p>BLIP stores 0 through 127 in one byte. Larger lengths start with a byte count, so a reader can skip the whole field after reading just the header. Streaming writers can reserve extra space. This inspector shows the shortest ordinary encoding.</p>
+<p>Unsigned LEB128 uses seven bits per byte and a continuation bit. It needs two bytes for 301, one fewer than BLIP. At the maximum, BLIP needs nine bytes and ULEB128 needs ten. A fixed little-endian u64 needs eight every time, so it wins there and supports constant strides.</p></details>
+</section>
+<div class="reading"><section id="example"><h2>Read one file with blar</h2>@@ARTICLE@@
+<a href="https://github.com/pmarreck/blar#build-and-try-it">Build the CLI ↗</a></section>
+<section id="preserve">@@SAFETY@@</section></div>
+<details><summary>How it runs and licenses</summary>
+<p>The browser runs the BLIP v3.1.0 length encoder, decoder and ULEB128 encoder compiled to WebAssembly. JavaScript handles decimal input with BigInt and writes the fixed-width comparison. The Ghostty prompt only submits numbers. It cannot run shell commands or open files. Nothing you type is saved or uploaded.</p>
+<p>The demo rejects extended headers. The build guards a shift in that unused decoder branch for wasm32. <a href="https://github.com/pmarreck/blar/tree/yolo/docs/guide">Build sources</a></p>
+<pre>@@LICENSE@@</pre></details>
+</main>
+<footer><span>blar &nbsp; / &nbsp; @@STAMP@@</span><a href="https://github.com/pmarreck/blar/blob/yolo/BLAR_ARCHIVE_SPEC.md">Archive specification ↗</a></footer>
+<script id="codec" type="application/octet-stream">@@WASM@@</script>
+<script>@@GHOSTTY@@</script>
+<script>@@TERMINAL@@</script>
+<script>@@APP@@</script>
+</body></html>

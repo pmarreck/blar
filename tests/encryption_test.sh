@@ -15,10 +15,9 @@ fail() { FAIL=$((FAIL + 1)); echo "FAIL: $1"; }
 # ── Build ────────────────────────────────────────────────────────────────
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-BLAR="$PROJECT_DIR/zig-out/bin/blar"
-
-echo "Building..."
-(cd "$PROJECT_DIR" && ./build >/dev/null 2>&1) || { echo "FATAL: build failed"; exit 1; }
+if [[ -z ${BLAR:-} ]]; then
+	BLAR="$(nix build "$PROJECT_DIR#default" --no-link --print-out-paths)/bin/blar" || exit 1
+fi
 
 # ── Setup ────────────────────────────────────────────────────────────────
 TMPDIR_TEST="$(mktemp -d)"

@@ -1,4 +1,5 @@
-# Native Linux package, Zig regressions, and LuaJIT fixture checks.
+# Native Linux package, Zig regressions, LuaJIT fixtures and the WebAssembly guide.
 packages.x86_64-linux.default
 checks.x86_64-linux.default
 checks.x86_64-linux.fixtures
+checks.x86_64-linux.guide

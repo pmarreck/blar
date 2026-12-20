@@ -11,12 +11,9 @@ set -u
 # --------------- paths ---------------
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
-BLAR="$PROJECT_DIR/zig-out/bin/blar"
-
-# --------------- build ---------------
-echo "Building blar..."
-(cd "$PROJECT_DIR" && nix develop -c zig build -Doptimize=ReleaseFast) \
-  || { echo "FATAL: build failed"; exit 1; }
+if [[ -z ${BLAR:-} ]]; then
+	BLAR="$(nix build "$PROJECT_DIR#default" --no-link --print-out-paths)/bin/blar" || exit 1
+fi
 
 if [[ ! -x "$BLAR" ]]; then
   echo "FATAL: blar binary not found at $BLAR"

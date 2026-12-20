@@ -60,14 +60,21 @@ echo "╚═══════════════════════�
 # Build everything first (ReleaseFast for CLI tests)
 echo ""
 echo "Building (ReleaseFast)..."
-build_output=$(./build 2>&1)
+build_output=$(nix build .#default --no-link --print-out-paths)
 build_rc=$?
 if (( build_rc != 0 )); then
     printf '%s\nFATAL: build failed\n' "$build_output"
     exit 1
 fi
 
-run_suite "Packaged CLI" "bash tests/cli/package_test"
+export BLAR="$build_output/bin/blar"
+run_suite "Packaged CLI" 'bash tests/cli/package_test "$build_output"'
+run_suite "Interactive README" 'nix build .#guide --out-link result-guide && node tests/readme.mjs result-guide'
+if [[ $(uname -s) == Linux ]]; then
+    run_suite "README browser" 'node tests/guide-browser.mjs result-guide/README.html'
+else
+    echo 'SKIP: headless Chromium check requires Linux'
+fi
 run_suite "Fixture format checks" "luajit tests/unit/fixtures_test.lua"
 run_suite "Fixture CLI checks" "bash tests/cli/fixtures_test"
 run_suite "Audit report checks" "luajit tests/unit/audit_report_test.lua"
@@ -78,7 +85,7 @@ run_suite "Zig Unit Tests" "nix develop -c zig build test --summary all 2>&1"
 # CLI integration test suites
 run_suite "blar CLI Tests" "bash tests/blar_test.sh"
 run_suite "Directory and metadata integration" "bash tests/blar_full_test.sh"
-run_suite "Explode and implode integration" "BLAR='$SCRIPT_DIR/zig-out/bin/blar' bash tests/explode_implode_test.sh"
+run_suite "Explode and implode integration" "bash tests/explode_implode_test.sh"
 run_suite "Container Expansion (in-memory)" "bash tests/container_expansion_test.sh"
 run_suite "Container Expansion (streaming)" "BLAR_STREAMING_THRESHOLD=0 bash tests/container_expansion_test.sh"
 run_suite "PDF Container Tests" "bash tests/pdf_container_test.sh"

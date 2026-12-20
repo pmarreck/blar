@@ -4,7 +4,7 @@ Current work is ordered below. Historical split context is in docs/plan_context/
 
 ## Interactive guide
 
-- [ ] Build the BLAR length inspector with the pinned BLIP codec, check browser behavior and publish the interactive README on GitHub Pages. (impact: 5, exposure: 10, upfront: 5, carrying: 2, id: 01a293ca49e77ecbb00b440bc4198453)
+- [x] Publish the interactive BLAR length inspector. Verified 749 Linux checks, exact public HTML and preview, desktop and narrow browser input, reset and fallback. (impact: 5, exposure: 10, upfront: 5, carrying: 2, id: 01a293ca49e77ecbb00b440bc4198453, commit: 809c2b4, done: 2026-12-20T09:57:29.750561284-05:00)
 - [x] Verify the three CI targets for b5629c1 and review the README, archive JSON v1 and macOS settings for compatibility. Keep native defaults and Keychain storage. (impact: 5, exposure: 5, upfront: 2, carrying: 1, id: 01a293e476997542a48eddf99895135f, done: 2026-12-20T09:39:14.480533500-05:00)
 - Remove the guide-only wasm32 shift guard when a new BLIP pin compiles the decoder on 32-bit targets. The issue reproduces on v3.1.0 and was reported upstream. (impact: 1, exposure: 5, upfront: 1, carrying: 1, id: 01a293e6bf737a8eb8d64948bdf24b3e)
 

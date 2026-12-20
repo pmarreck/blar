@@ -18,6 +18,8 @@ porch light on
 This sample started with `82 2D 01`. The first byte says two length bytes follow. Read the low byte first and you get 45 + 256 = 301 bytes, including the length itself. Metadata can change the size of your archive.
 <!-- guide -->
 
+[**Try the interactive length inspector**](https://pmarreck.github.io/blar/README.html) · Edit a 64-bit length, inspect each BLIP byte and compare it with ULEB128 and a fixed-width integer.
+
 ## Build and try it
 
 With [Nix](https://nixos.org/) and flakes enabled, run these commands from the checkout. The flake pins Zig 0.16.0.

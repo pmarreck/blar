@@ -39,15 +39,71 @@ const key = async text => {
 	await send('Input.dispatchKeyEvent',{type:'keyDown',key,text,code:text==='\r'?'Enter':'Digit'+text})
 	await send('Input.dispatchKeyEvent',{type:'keyUp',key})
 }
+// Advance Ghostty 0.4's blink interval one tick at a time. Leave its real
+// canvas renderer and the browser's animation frame clock running.
+function controlBlink() {
+	const schedule = window.setInterval, cancel = window.clearInterval
+	const timers = new Map()
+	let id = 0
+	window.setInterval = (fn, delay, ...args) => {
+		if (delay !== 530) return schedule(fn, delay, ...args)
+		timers.set(--id, () => fn(...args))
+		return id
+	}
+	window.clearInterval = id => { if (!timers.delete(id)) cancel(id) }
+	window.cursorFrames = async (count = 3) => {
+		const canvas = document.querySelector('#tty canvas')
+		const frames = []
+		for (let i = 0; i < count; i++) {
+			if (i) for (const tick of timers.values()) tick()
+			await new Promise(requestAnimationFrame)
+			const {data} = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height)
+			// Only the block uses mint (#65efd0) on the terminal canvas.
+			let pixels = 0
+			for (let p = 0; p < data.length; p += 4) {
+				if (data[p] === 101 && data[p+1] === 239 && data[p+2] === 208) pixels++
+			}
+			frames.push(pixels > 48)
+		}
+		return frames
+	}
+}
+const blinking = [true,false,true], steady = [true,true,true]
+async function checkCursor(autofocus) {
+	const transparent = 'rgba(0, 0, 0, 0)'
+	const state = await evaluate(`({
+		host: getComputedStyle(q("#tty")).caretColor,
+		keyboard: getComputedStyle(q("#tty textarea")).caretColor
+	})`)
+	state.frames = await evaluate('cursorFrames()')
+	assert.deepEqual(state, {host:transparent, keyboard:transparent, frames:autofocus ? blinking : steady})
+	await check('Array.from(q("#tty").querySelectorAll("[contenteditable]")).every(el => getComputedStyle(el).caretColor === "rgba(0, 0, 0, 0)")')
+	assert.notEqual(await evaluate('getComputedStyle(input).caretColor'),transparent)
+	await evaluate('q("#tty textarea").focus({preventScroll:true})')
+	await check('q("#tty textarea") === document.activeElement')
+	// Move focus away during the dark phase. Blur must restore a visible block.
+	await check('cursorFrames(2)',[true,false])
+	await evaluate('input.focus({preventScroll:true})')
+	await check('cursorFrames()',steady)
+	await evaluate('q("#tty").focus({preventScroll:true})')
+	await check('cursorFrames()',blinking)
+	// Simulate losing the active window while the host retains DOM focus.
+	await evaluate('document.hasFocus = () => false; window.dispatchEvent(new Event("blur"))')
+	await check('cursorFrames()',steady)
+	await evaluate('delete document.hasFocus; window.dispatchEvent(new Event("focus"))')
+	await check('cursorFrames()',blinking)
+}
 try {
 	const {targetId} = await send('Target.createTarget',{url:'about:blank'})
 	sessionId = (await send('Target.attachToTarget',{targetId,flatten:true})).sessionId
 	await send('Page.enable')
-	for (const width of [1360,390,320,375]) {
+	await send('Page.addScriptToEvaluateOnNewDocument',{source:'('+controlBlink+')()'})
+	for (const width of [1360,1024,390,320,375]) {
 		const fallback = width === 375
 		await send('Emulation.setDeviceMetricsOverride',{width,height:930,deviceScaleFactor:1,mobile:width<800})
 		if (fallback) await send('Page.addScriptToEvaluateOnNewDocument',{source:'window.WebAssembly=undefined'})
-		const dest = url + '?layout=' + width
+		const fragment = width === 1024
+		const dest = url + '?layout=' + width + (fragment ? '#inspect' : '')
 		const {errorText} = await send('Page.navigate',{url:dest})
 		assert.equal(errorText,undefined)
 		for(let i=0;i<160;i++){
@@ -66,12 +122,14 @@ try {
 			continue
 		}
 		await check('!!document.querySelector("#tty canvas")')
-		await check('q("#tty").contains(document.activeElement)',width>800)
+		const autofocus = width>800 && !fragment
+		await check('q("#tty").contains(document.activeElement)',autofocus)
 		await check('getComputedStyle(q("summary")).cursor','pointer')
 		if (capture) {
 			await evaluate('document.fonts.ready.then(()=>new Promise(requestAnimationFrame))')
 			writeFileSync(capture+'/'+width+'.png',Buffer.from((await send('Page.captureScreenshot')).data,'base64'))
 		}
+		await checkCursor(autofocus)
 		await evaluate('q("#tiles button:last-child").click()')
 		await check('q("#explain").textContent.includes("9007199254740992")')
 		await evaluate('preset.at(-1).click()')
@@ -96,7 +154,7 @@ try {
 		await check('input.value===q("output").textContent && input.value==="9007199254740993"')
 		console.log('Browser checks passed at',width)
 	}
-	console.log('Results: 4 passed, 0 failed')
+	console.log('Results: 5 passed, 0 failed')
 } finally {
 	sessionId = undefined
 	await send('Browser.close')

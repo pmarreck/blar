@@ -13,6 +13,15 @@ async function mountPrompt(host, {prompt, limit, submit, initial}) {
 	term.focus = () => {}
 	term.open(host)
 	term.focus = focus
+	// Ghostty can route keyboard input through the host or its textarea.
+	const syncCursor = () => {
+		term.options.cursorBlink = document.hasFocus() && host.matches(':focus-within')
+	}
+	host.addEventListener('focusin', syncCursor)
+	host.addEventListener('focusout', syncCursor)
+	window.addEventListener('focus', syncCursor)
+	window.addEventListener('blur', syncCursor)
+	syncCursor()
 	let line = '', result = initial, overflow = false
 	const draw = () => term.write('\x1b[2J\x1b[H' + result + '\r\n\x1b[33m' + prompt + '\x1b[0m' + line)
 	const reset = message => { line = ''; overflow = false; result = message; draw() }

@@ -1,7 +1,7 @@
 import {readFileSync as read, writeFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 
-const [source, markdown, wasm, elm, ...licenses] = process.argv.slice(2)
+const [source, markdown, wasm, elm, renderer, ...licenses] = process.argv.slice(2)
 const file = name => read(source + '/' + name, 'utf8')
 const md = read(markdown, 'utf8')
 const {revision, count, out} = process.env
@@ -22,13 +22,14 @@ const pieces = {
 	STYLE: file('style.css'),
 	APP: file('app.js'),
 	ELM: read(elm,'utf8'),
+	RENDERER: read(renderer,'utf8'),
 	TERMINAL: file('terminal.js'),
 	META: JSON.stringify({schema:1, kind:'guide', revision, sources:['README.md','build.zig.zon']}).replaceAll('<','\\u003c'),
 	STAMP: stamp,
 	WASM: read(wasm).toString('base64'),
 	GHOSTTY: read('package/dist/ghostty-web.umd.cjs','utf8'),
 	LICENSE: escape([...licenses,'package/LICENSE'].map((path,i) =>
-		['blar and BLIP','Ghostty','Zig','LineEditor v1','Elm','ghostty-web'][i] + '\n' + read(path,'utf8')).join('\n')),
+		['blar and BLIP','Ghostty','Zig','Ghostty renderer v1 and LineEditor v1','Elm','ghostty-web'][i] + '\n' + read(path,'utf8')).join('\n')),
 }
 const page = file('page.html').replace(/@@([A-Z]+)@@/g, (_,key) => {
 	if (!(key in pieces)) throw Error('Unknown page field ' + key)

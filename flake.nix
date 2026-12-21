@@ -51,7 +51,8 @@
           '';
           dontFixup = true;
         };
-        guide = import ./docs/guide { inherit pkgs zig zigDeps self; };
+        renderer = import ./docs/guide/renderer.nix { inherit pkgs; };
+        guide = import ./docs/guide { inherit pkgs zig zigDeps self renderer; };
       in {
         packages.guide = guide;
         checks.elm = import ./docs/guide/elm/checks.nix { inherit pkgs; };
@@ -65,6 +66,7 @@
           touch "$out"
         '';
         devShells.default = pkgs.mkShell {
+          BLAR_RENDERER_CHECK = "${renderer.tests}/renderer-check.mjs";
           buildInputs = with pkgs; [
             zig
             hyperfine

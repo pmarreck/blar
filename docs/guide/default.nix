@@ -1,4 +1,4 @@
-{ pkgs, zig, zigDeps, self }:
+{ pkgs, zig, zigDeps, self, renderer }:
 let
   elm = import ./elm { inherit pkgs; };
   ghostty = pkgs.fetchurl {
@@ -49,7 +49,7 @@ pkgs.runCommand "blar-guide" {
   resvg --skip-system-fonts --use-fonts-dir ${pkgs.dejavu_fonts}/share/fonts/truetype \
     ${./preview.svg} "$out/preview.png"
   node ${./generate.mjs} ${./.} ${../../README.md} ${codec} \
-    ${elm}/elm.min.js ${../../LICENSE} ${ghosttyLicense} ${zigLicense} \
+    ${elm}/elm.min.js ${renderer.source} ${../../LICENSE} ${ghosttyLicense} ${zigLicense} \
     ${elm}/LineEditor-LICENSE ${elm}/Elm-LICENSE
   ln "$out/README.html" "$out/index.html"
 ''

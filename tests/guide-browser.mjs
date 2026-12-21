@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os'
 import {pathToFileURL} from 'node:url'
 import assert from 'node:assert/strict'
 
+const {verifyRenderer} = await import(process.env.BLAR_RENDERER_CHECK)
 const [location, capture] = process.argv.slice(2)
 const url = location.startsWith('https:') ? location : pathToFileURL(location).href
 const browser = spawn('chromium', ['--headless','--disable-gpu','--no-first-run',
@@ -62,65 +63,71 @@ const key = async text => {
 	await send('Input.dispatchKeyEvent',{type:'keyDown',key,code,text:text.length===1?text:''})
 	await send('Input.dispatchKeyEvent',{type:'keyUp',key})
 }
-// Advance Ghostty 0.4's blink interval one tick at a time. Leave its real
-// canvas renderer and the browser's animation frame clock running.
-function controlBlink() {
-	const schedule = window.setInterval, cancel = window.clearInterval
-	const timers = new Map()
-	let id = 0
-	window.setInterval = (fn, delay, ...args) => {
-		if (delay !== 530) return schedule(fn, delay, ...args)
-		timers.set(--id, () => fn(...args))
-		return id
-	}
-	window.clearInterval = id => { if (!timers.delete(id)) cancel(id) }
-	window.cursorFrames = async (count = 3) => {
+// Control the renderer clock without advancing the browser's animation
+// frames or introducing test hooks into the public guide.
+function controlPulse() {
+	let time = 0
+	performance.now = () => time
+	window.cursorFrames = async (count = 5) => {
 		const canvas = document.querySelector('#tty canvas')
 		const frames = []
-		for (let i = 0; i < count; i++) {
-			if (i) for (const tick of timers.values()) tick()
-			await new Promise(requestAnimationFrame)
-			const {data} = canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height)
-			// Only the block uses mint (#65efd0) on the terminal canvas.
-			let pixels = 0
-			for (let p = 0; p < data.length; p += 4) {
-				if (data[p] === 101 && data[p+1] === 239 && data[p+2] === 208) pixels++
+		const ctx = canvas.getContext('2d')
+		// Locate the block in the initial blank input, independent of wrapping.
+		const pixels = ctx.getImageData(0,0,canvas.width,canvas.height).data
+		let index = -1
+		for (let p=0;p<pixels.length;p+=4) {
+			if (pixels[p]===101 && pixels[p+1]===239 && pixels[p+2]===208) {
+				index = p/4
+				break
 			}
-			frames.push(pixels > 48)
+		}
+		if (index >= 0) window.sampleCell = [index%canvas.width+3,Math.floor(index/canvas.width)+3]
+		for (let i=0;i<count;i++) {
+			if (i) time += 250
+			await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+			const color = ctx.getImageData(...window.sampleCell,1,1).data
+			const matches = rgb => rgb.every((c,j) => Math.abs(color[j]-c)<=1)
+			frames.push(matches([101,239,208]) ? 'solid' : matches([11,34,58]) ? 'bare' :
+				matches([56,136.5,133]) ? 'half' : [...color])
 		}
 		return frames
 	}
 }
-const blinking = [true,false,true], steady = [true,true,true]
+const pulsing = ['solid','half','bare','half','solid'], steady = Array(5).fill('solid')
 async function checkCursor(autofocus) {
 	const transparent = 'rgba(0, 0, 0, 0)'
 	const state = await evaluate(`({
 		host: getComputedStyle(q("#tty")).caretColor,
 		keyboard: getComputedStyle(q("#tty textarea")).caretColor
 	})`)
+	await until('JSON.parse(q("#tty").getAttribute("frame")).result.startsWith("87 01")')
 	state.frames = await evaluate('cursorFrames()')
-	assert.deepEqual(state, {host:transparent, keyboard:transparent, frames:autofocus ? blinking : steady})
+	assert.deepEqual(state, {host:transparent, keyboard:transparent, frames:autofocus ? pulsing : steady})
 	await check('Array.from(q("#tty").querySelectorAll("[contenteditable]")).every(el => getComputedStyle(el).caretColor === "rgba(0, 0, 0, 0)")')
 	assert.notEqual(await evaluate('getComputedStyle(input).caretColor'),transparent)
 	await evaluate('q("#tty textarea").focus({preventScroll:true})')
 	await check('q("#tty textarea") === document.activeElement')
 	// Move focus away during the dark phase. Blur must restore a visible block.
-	await check('cursorFrames(2)',[true,false])
+	await check('cursorFrames(3)',pulsing.slice(0,3))
 	await evaluate('input.focus({preventScroll:true})')
 	await check('cursorFrames()',steady)
 	await evaluate('q("#tty").focus({preventScroll:true})')
-	await check('cursorFrames()',blinking)
+	await check('cursorFrames()',pulsing)
 	// Simulate losing the active window while the host retains DOM focus.
 	await evaluate('document.hasFocus = () => false; window.dispatchEvent(new Event("blur"))')
 	await check('cursorFrames()',steady)
 	await evaluate('delete document.hasFocus; window.dispatchEvent(new Event("focus"))')
-	await check('cursorFrames()',blinking)
+	await check('cursorFrames()',pulsing)
+	await evaluate('Object.defineProperty(document,"hidden",{value:true,configurable:true});document.dispatchEvent(new Event("visibilitychange"))')
+	await check('cursorFrames()',steady)
+	await evaluate('delete document.hidden;document.dispatchEvent(new Event("visibilitychange"))')
+	await check('cursorFrames()',pulsing)
 	await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]})
 	await until('matchMedia("(prefers-reduced-motion: reduce)").matches')
 	await check('cursorFrames()',steady)
 	await send('Emulation.setEmulatedMedia',{features:[]})
 	await until('!matchMedia("(prefers-reduced-motion: reduce)").matches')
-	await check('cursorFrames()',blinking)
+	await check('cursorFrames()',pulsing)
 }
 async function checkSelection() {
 	// Keep the clipboard private to this tab. Exercise Ghostty's own hit
@@ -253,7 +260,7 @@ try {
 	sessionId = (await send('Target.attachToTarget',{targetId,flatten:true})).sessionId
 	await send('Page.enable')
 	await send('Runtime.enable')
-	await send('Page.addScriptToEvaluateOnNewDocument',{source:'('+controlBlink+')()'})
+	await send('Page.addScriptToEvaluateOnNewDocument',{source:'('+controlPulse+')()'})
 	for (const width of [1360,1024,390,320,3440,375]) {
 		const fallback = width === 375
 		await send('Emulation.setDeviceMetricsOverride',{width,height:width===3440?1440:930,deviceScaleFactor:1,mobile:width<800})
@@ -291,7 +298,10 @@ try {
 			writeFileSync(capture+'/'+width+'.png',Buffer.from((await send('Page.captureScreenshot')).data,'base64'))
 		}
 		await checkCursor(autofocus)
-		if (width === 1360) await checkSelection()
+		if (width === 1360) {
+			await checkSelection()
+			await verifyRenderer(evaluate)
+		}
 		await evaluate('q("#tiles button:last-child").click()')
 		await until('q("#explain").textContent.includes("9007199254740992")')
 		await evaluate('preset.at(-1).click()')
@@ -334,7 +344,7 @@ try {
 	await check('document.querySelector("#length").disabled && document.documentElement.scrollWidth <= innerWidth')
 	await check('document.querySelector("#example").innerText.includes("porch light on")')
 	assert.deepEqual(errors,[])
-	console.log('Results: 7 passed, 0 failed')
+	console.log('Results: 8 passed, 0 failed')
 } finally {
 	sessionId = undefined
 	await send('Browser.close')

@@ -1,5 +1,8 @@
 // The unsigned length written by BLIP's writeLPHeader, without the container.
 const blip = @import("blip");
+comptime {
+    _ = @import("peek.zig");
+}
 var bytes: [10]u8 = undefined;
 
 // A single instance owns this scratch space until the next call.

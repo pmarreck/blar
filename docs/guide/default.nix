@@ -1,5 +1,6 @@
 { pkgs, zig, zigDeps, self }:
 let
+  elm = import ./elm { inherit pkgs; };
   ghostty = pkgs.fetchurl {
     url = "https://registry.npmjs.org/ghostty-web/-/ghostty-web-0.4.0.tgz";
     hash = "sha256-kL9HO2x/Q6teUu6Y2CleBPscawe5KOl5VInfHoy4gC4=";
@@ -21,8 +22,21 @@ let
     substituteInPlace src/blip.zig --replace-fail \
       'L |= @as(usize, next & 0x7F) << shift;' \
       'if (shift >= 32) return Error.Overflow; L |= @as(usize, next & 0x7F) << @intCast(shift);'
+    # These loops only walk the bounded archive built inside peek.zig.
+    substituteInPlace src/array.zig --replace-fail '0..index)' '0..@as(usize, @intCast(index)))'
+    substituteInPlace src/dict.zig \
+      --replace-fail '0..skip_count)' '0..@as(usize, @intCast(skip_count)))' \
+      --replace-fail '0..self.count)' '0..@as(usize, @intCast(self.count)))'
+    substituteInPlace src/peek.zig --replace-fail '0..count)' '0..@as(usize, @intCast(count)))'
+    echo 'pub const enable_compression = false;' > options.zig
+    cp ${./codec.zig} codec.zig
+    cp ${./peek.zig} peek.zig
     zig build-exe -target wasm32-freestanding -O ReleaseSmall -fno-entry -rdynamic \
-      --dep blip -Mroot=${./codec.zig} -Mblip=src/blip.zig -femit-bin="$out"
+      --dep blip --dep archive -Mroot=codec.zig \
+      --dep printable_binary --dep build_options -Mblip=src/blip.zig \
+      --dep blip --dep build_options -Marchive=${../../src}/archive.zig \
+      -Mbuild_options=options.zig -Mprintable_binary=vendor/printable_binary/printable_binary.zig \
+      -femit-bin="$out"
   '';
 in
 pkgs.runCommand "blar-guide" {
@@ -35,6 +49,7 @@ pkgs.runCommand "blar-guide" {
   resvg --skip-system-fonts --use-fonts-dir ${pkgs.dejavu_fonts}/share/fonts/truetype \
     ${./preview.svg} "$out/preview.png"
   node ${./generate.mjs} ${./.} ${../../README.md} ${codec} \
-    ${../../LICENSE} ${ghosttyLicense} ${zigLicense}
+    ${elm}/elm.min.js ${../../LICENSE} ${ghosttyLicense} ${zigLicense} \
+    ${elm}/LineEditor-LICENSE ${elm}/Elm-LICENSE
   ln "$out/README.html" "$out/index.html"
 ''

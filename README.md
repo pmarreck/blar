@@ -18,7 +18,7 @@ porch light on
 This sample started with `82 2D 01`. The first byte says two length bytes follow. Read the low byte first and you get 45 + 256 = 301 bytes, including the length itself. Metadata can change the size of your archive.
 <!-- guide -->
 
-[**Try the interactive length inspector**](https://pmarreck.github.io/blar/README.html) · Edit a 64-bit length, inspect each BLIP byte and compare it with ULEB128 and a fixed-width integer.
+[**Try the interactive guide**](https://pmarreck.github.io/blar/README.html) · Edit a 64-bit length, inspect each BLIP byte, or run `blar peek` on a sample file you can change in your browser.
 
 ## Build and try it
 
@@ -64,7 +64,7 @@ The [command reference](./docs/commands.md) covers shortcuts, segments, path exp
 
 ## Develop
 
-- `./test` runs the packaged CLI, Zig tests, LuaJIT fixtures, archive round trips and guide checks. `./bm` runs benchmarks.
+- `./test` runs the packaged CLI, Zig tests, LuaJIT fixtures, archive round trips, Elm tests and review, and guide checks. `./bm` runs benchmarks.
 - `nix build .#guide --out-link result-guide` builds a self-contained guide. Open `result-guide/README.html` locally.
 - The [C interface](./src/blar.h) exposes archive operations. Zig consumers can set `-Denable_image=false` to omit libjxl. PNG and ZIP still require zlib.
 - The [BLAR specification](./BLAR_ARCHIVE_SPEC.md) defines the archive. [BLIP](https://github.com/pmarreck/BLIP) defines lengths and containers. [mini_blar](https://github.com/pmarreck/mini_blar) implements a smaller subset.

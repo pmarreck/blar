@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import {existsSync, readFileSync} from 'node:fs'
 
 const read = path => readFileSync(path, 'utf8')
@@ -10,6 +11,10 @@ assert.ok(workflow.includes('name: ${{ github.repository }}') &&
 const root = process.argv[2] || 'result'
 assert.ok(existsSync(root + '/README.html'), 'Missing interactive README')
 const page = read(root + '/README.html')
+assert.equal(read(root + '/index.html'),page)
+const notice = page.split('LineEditor v1\n')[1]?.split('\nElm\n')[0]
+assert.ok(notice,'Missing LineEditor MIT notice')
+assert.equal(createHash('sha256').update(notice).digest('base64'),'Iz258IS7MCPDDBtGWsLOo6GMHKr2vEVcyrMWx/IxYnY=')
 assert.match(page.slice(0,12000), /9007199254740993/, 'Show a large exact input before scripts run')
 assert.ok(page.includes('porch light on') && page.includes('no-expand-containers'))
 const preview = readFileSync(root + '/preview.png')

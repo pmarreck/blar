@@ -9,8 +9,9 @@ Current work is ordered below. Historical split context is in docs/plan_context/
 - During the BLIP dependency review, select a pin containing upstream fix 2001805. The current v3.1.0 decoder still needs the wasm32 shift guard. Verify browser round trips against the new pin before dropping the guard. (impact: 1, exposure: 5, upfront: 1, carrying: 1, id: 01a293e6bf737a8eb8d64948bdf24b3e)
 - [x] Hide the native caret inside Ghostty and blink its painted block only while the prompt and document have focus. Verify typing and focus transitions on Pages. (impact: 5, exposure: 10, upfront: 2, carrying: 1, id: 01a294847b1c79d6a446a6709a1f6a32, done: 2026-12-20T13:33:38.524471064-05:00)
 - [x] Anchor Ghostty’s keyboard input to the terminal so dragging to copy bytes keeps the page in place. Check the scroll position and copied text with real mouse events. (impact: 5, exposure: 10, upfront: 1, carrying: 1, id: 01a294ce00f47ea4835f6611102fa82c, done: 2026-12-20T14:25:50.007921809-05:00)
-- [ ] Migrate the shared README.html and index.html guide to Elm with the qualified terminal components. Preserve anchors, accessible fallback and offline length checks. Verify the real peek parser against native blar, ultrawide and phone layouts, and optimized Elm with review. (impact: 10, exposure: 10, upfront: 7, carrying: 3, id: 01a294efcb9a7182b0cf7dee22be8155)
-- [ ] Await the qualified LineEditor and Ghostty v1 releases from xattr_stream. Pin the published revisions, hashes and licenses in Nix after checking the tested API. Test middle edits, wrapping, paste, history, submitted bytes, selection and the focused cursor pulse in Chromium. (impact: 5, exposure: 10, upfront: 4, carrying: 2, id: 01a294efcecc7d469045d70fdc746624)
+- [x] Migrate the shared README.html and index.html guide to Elm with the qualified terminal components. Preserve anchors, accessible fallback and offline length checks. Verify the real peek parser against native blar, ultrawide and phone layouts, and optimized Elm with review. (impact: 10, exposure: 10, upfront: 7, carrying: 3, id: 01a294efcb9a7182b0cf7dee22be8155, done: 2026-12-20T19:54:39.887104580-05:00)
+- [x] Integrate LineEditor v1 from xattr_stream e847b17. Verify mid-line edits, wrapping, paste, history, submitted bytes and selection in Chromium. The old guide submits 0 instead of 301 after inserting 0 between 3 and 1. (impact: 5, exposure: 10, upfront: 4, carrying: 2, id: 01a294efcecc7d469045d70fdc746624, done: 2026-12-20T19:54:39.219740875-05:00)
+- [ ] Integrate the corrected Ghostty renderer from xattr_stream 9bc6368. Verify focus, selection, wrapping and the pulse at 0, 250, 500, 750 and 1000 ms. (impact: 5, exposure: 10, upfront: 2, carrying: 2, id: 01a295f626d276ee9ec9c32882654d2c)
 
 ## Reconstruction fidelity
 
@@ -31,5 +32,4 @@ Current work is ordered below. Historical split context is in docs/plan_context/
 
 ## Recent completion
 
-- [x] Reconcile published branches, establish INTENT.md, and migrate file-purpose notes. (impact: 5, exposure: 10, upfront: 5, carrying: 1, done: 2026-09-27T14:44:33-04:00, commit: a07d64c, id: 01a0e1050e00700080177c3f88a0d8fc)
 - [x] Port fixtures and optional helpers to LuaJIT; pass 681 master-suite checks and 97 sandboxed helper checks without Python. (impact: 5, exposure: 10, upfront: 6, carrying: 3, done: 2026-09-27T15:07:00-04:00, commit: 61d6998, id: 01a0e44370207000800b41114607540e)

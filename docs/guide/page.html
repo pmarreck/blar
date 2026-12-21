@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>blar · Inside an archive length</title>
-<meta name="description" content="Edit a 64-bit length, inspect the BLIP bytes blar writes and compare them with ULEB128 and a fixed-width integer.">
+<meta name="description" content="Edit a 64-bit length, inspect the BLIP bytes blar writes and run blar peek on an editable in-memory archive.">
 <link rel="canonical" href="https://pmarreck.github.io/blar/README.html">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2309233e'/%3E%3Cpath fill='none' stroke='%235ee7cc' stroke-width='2.5' d='M5 10L16 5L27 10L16 15ZM5 16L16 21L27 16M5 22L16 27L27 22'/%3E%3C/svg%3E">
 <meta property="og:type" content="website">
@@ -41,6 +41,7 @@
 <path d="M81 42L111 31M97 47L127 36M113 52L143 41" stroke="#62ecd2" stroke-width="5"/>
 </g></svg>
 </div>
+<div id="guide">
 <section class="bench" id="inspect" aria-label="Length inspector">
 <div class="controls">
 <div class="row"><label for="length" class="label">Unsigned decimal · u64</label><button id="reset" disabled>Reset ↺</button></div>
@@ -73,21 +74,23 @@
 <tr><th scope="row">ULEB128</th><td>81 80 80 80 80 80 80 10</td><td>8 B</td></tr>
 <tr><th scope="row">Fixed u64</th><td>01 00 00 00 00 00 20 00</td><td>8 B</td></tr>
 </tbody></table>
+</section>
+</div>
 <details><summary>When does each one win?</summary>
 <p>BLIP stores 0 through 127 in one byte. Larger lengths start with a byte count, so a reader can skip the whole field after reading just the header. Streaming writers can reserve extra space. This inspector shows the shortest ordinary encoding.</p>
 <p>Unsigned LEB128 uses seven bits per byte and a continuation bit. It needs two bytes for 301, one fewer than BLIP. At the maximum, BLIP needs nine bytes and ULEB128 needs ten. A fixed little-endian u64 needs eight every time, so it wins there and supports constant strides.</p></details>
-</section>
 <div class="reading"><section id="example"><h2>Read one file with blar</h2>@@ARTICLE@@
 <a href="https://github.com/pmarreck/blar#build-and-try-it">Build the CLI ↗</a></section>
 <section id="preserve">@@SAFETY@@</section></div>
 <details><summary>How it runs and licenses</summary>
-<p>The browser runs the BLIP v3.1.0 length encoder, decoder and ULEB128 encoder compiled to WebAssembly. JavaScript handles decimal input with BigInt and writes the fixed-width comparison. The Ghostty prompt only submits numbers. It cannot run shell commands or open files. Nothing you type is saved or uploaded.</p>
+<p>Elm handles input and editing. WebAssembly runs the BLIP v3.1.0 codec, the archive writer and the peek parser. JavaScript uses BigInt for exact 64-bit values. The Ghostty prompt accepts decimal lengths and keeps up to ten entries in memory. Reset clears them. Nothing you type is uploaded or saved to disk by the guide.</p>
 <p>The demo rejects extended headers. The build guards a shift in that unused decoder branch for wasm32. <a href="https://github.com/pmarreck/blar/tree/yolo/docs/guide">Build sources</a></p>
 <pre>@@LICENSE@@</pre></details>
 </main>
-<footer><span>blar &nbsp; / &nbsp; @@STAMP@@</span><a href="https://github.com/pmarreck/blar/blob/yolo/BLAR_ARCHIVE_SPEC.md">Archive specification ↗</a></footer>
+<footer><span>blar &nbsp; / &nbsp; @@STAMP@@</span><span><a href="https://usgraphics.com/products/berkeley-mono">Berkeley Mono</a> by U.S. Graphics Company</span><a href="https://github.com/pmarreck/blar/blob/yolo/BLAR_ARCHIVE_SPEC.md">Archive specification ↗</a></footer>
 <script id="codec" type="application/octet-stream">@@WASM@@</script>
 <script>@@GHOSTTY@@</script>
+<script>@@ELM@@</script>
 <script>@@TERMINAL@@</script>
 <script>@@APP@@</script>
 </body></html>

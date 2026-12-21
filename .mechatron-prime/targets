@@ -3,3 +3,4 @@ packages.x86_64-linux.default
 checks.x86_64-linux.default
 checks.x86_64-linux.fixtures
 checks.x86_64-linux.guide
+checks.x86_64-linux.elm

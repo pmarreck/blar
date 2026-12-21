@@ -54,6 +54,7 @@
         guide = import ./docs/guide { inherit pkgs zig zigDeps self; };
       in {
         packages.guide = guide;
+        checks.elm = import ./docs/guide/elm/checks.nix { inherit pkgs; };
         checks.guide = pkgs.runCommand "blar-guide-tests" {
           nativeBuildInputs = [ pkgs.nodejs ];
         } ''
@@ -75,6 +76,7 @@
             coreutils
             pngcheck
             nodejs
+            elmPackages.elm-format
           ] ++ pkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.chromium ];
           shellHook = ''
             export JXL_INCLUDE_PATH="${pkgs.libjxl.dev}/include"

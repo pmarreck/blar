@@ -69,7 +69,9 @@ fi
 
 export BLAR="$build_output/bin/blar"
 run_suite "Packaged CLI" 'bash tests/cli/package_test "$build_output"'
+run_suite "Elm format, tests and review" 'nix build --no-link ".#checks.$(nix eval --impure --raw --expr builtins.currentSystem).elm"'
 run_suite "Interactive README" 'nix build .#guide --out-link result-guide && node tests/readme.mjs result-guide'
+run_suite "Guide peek against packaged CLI" 'node tests/guide-peek.mjs result-guide'
 if [[ $(uname -s) == Linux ]]; then
     run_suite "README browser" 'node tests/guide-browser.mjs result-guide/README.html'
 else

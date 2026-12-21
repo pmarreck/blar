@@ -1,6 +1,7 @@
 zig-out/
 .zig-cache/
 .cache/
+elm-stuff/
 .codescan/
 result
 result-guide
